@@ -36,6 +36,8 @@ const paintWater = paintWaterJs as (pair: {
 const stormClockWords = stormClockWordsJs as (a: { t: number; stormSeconds: number; atEnd: boolean; endKind: string | null }) => string;
 
 const ROOT = "/demo-fields";
+// r1760: every field opens on the run that shows the water moving
+const OPEN_ON = { rain: 3, hours: 1 };
 const SECONDS_PER_HOUR = 3600;
 const RAIN_CHOICES = [1, 3] as const;
 const HOUR_CHOICES = [1, 2] as const;
@@ -161,7 +163,7 @@ export function StormDemo() {
     setRun(null);
     setPlaying(false);
     setT(0);
-    const first = field.runs[0];
+    const first = field.runs.find((r) => r.rain === OPEN_ON.rain && r.hours === OPEN_ON.hours) ?? field.runs[0];
     setChoice(first ? { rain: first.rain, hours: first.hours } : null);
     (async () => {
       try {

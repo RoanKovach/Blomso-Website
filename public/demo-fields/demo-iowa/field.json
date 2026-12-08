@@ -3,6 +3,9 @@
   "state": "Iowa",
   "acres": 197,
   "runs": [
-    { "rain": 3, "hours": 1, "file": "run-3in-1h" }
+    { "rain": 1, "hours": 1, "file": "run-1in-1h" },
+    { "rain": 1, "hours": 2, "file": "run-1in-2h" },
+    { "rain": 3, "hours": 1, "file": "run-3in-1h" },
+    { "rain": 3, "hours": 2, "file": "run-3in-2h" }
   ]
 }

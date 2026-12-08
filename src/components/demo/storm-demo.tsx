@@ -117,7 +117,8 @@ export function StormDemo() {
   const [slots, setSlots] = useState(3);
   const [fields, setFields] = useState<{ slug: string; field: FieldJson }[]>([]);
   const [slug, setSlug] = useState<string | null>(null);
-  const [mesh, setMesh] = useState<{ json: MeshJson; z: Float32Array } | null>(null);
+  // `slug` names the field the mesh belongs to, so a view is never built from one field's mesh during the switch to another
+  const [mesh, setMesh] = useState<{ slug: string; json: MeshJson; z: Float32Array } | null>(null);
   const [choice, setChoice] = useState<{ rain: number; hours: number } | null>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -171,7 +172,7 @@ export function StormDemo() {
             return r.arrayBuffer();
           }),
         ]);
-        if (live) setMesh({ json, z: new Float32Array(zBuf) });
+        if (live) setMesh({ slug, json, z: new Float32Array(zBuf) });
       } catch {
         if (live) setFailed("This field did not load. Try again later.");
       }
@@ -184,7 +185,7 @@ export function StormDemo() {
   // ---- the view: `three` loads only here, on this page ----
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !mesh || !slug) return;
+    if (!canvas || !mesh || !slug || mesh.slug !== slug) return;
     let live = true;
     let view: StormView | null = null;
     (async () => {
@@ -212,7 +213,7 @@ export function StormDemo() {
   }, [field, choice]);
 
   useEffect(() => {
-    if (!slug || !runFile || !mesh) return;
+    if (!slug || !runFile || !mesh || mesh.slug !== slug) return;
     let live = true;
     setRun(null);
     setPlaying(false);
@@ -330,7 +331,9 @@ export function StormDemo() {
     <div className={styles.demo}>
       <div className="relative overflow-hidden rounded-2xl border bg-[#1d2a1a]" style={{ borderColor: "var(--board-line)" }}>
         <div className="relative aspect-[4/3] sm:aspect-auto sm:h-[480px] md:h-[600px]">
+          {/* a fresh canvas per field: the old view's dispose() drops its WebGL context for good */}
           <canvas
+            key={slug ?? "none"}
             ref={canvasRef}
             className={styles.canvas}
             aria-label="The field in 3D. Drag to turn it. Scroll or pinch to zoom."
@@ -483,7 +486,7 @@ export function StormDemo() {
               {/* eslint-disable-next-line @next/next/no-img-element -- static export, images are unoptimized */}
               <img src={`${ROOT}/${f.slug}/aerial.webp`} alt="" className="block h-36 w-full object-cover" loading="lazy" />
               <span className="block px-4 py-3 text-base">
-                <b>{f.field.name}</b> · {f.field.state} · {f.field.acres} ac
+                <b>{f.field.name}</b>{f.field.name.includes(f.field.state) ? "" : ` · ${f.field.state}`} · {f.field.acres} ac
               </span>
             </button>
           ) : (

@@ -1,0 +1,11 @@
+{
+  "name": "Kentucky field",
+  "state": "Kentucky",
+  "acres": 125,
+  "runs": [
+    { "rain": 1, "hours": 1, "file": "run-1in-1h" },
+    { "rain": 1, "hours": 2, "file": "run-1in-2h" },
+    { "rain": 3, "hours": 1, "file": "run-3in-1h" },
+    { "rain": 3, "hours": 2, "file": "run-3in-2h" }
+  ]
+}

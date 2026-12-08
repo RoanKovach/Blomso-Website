@@ -1,0 +1,71 @@
+/*
+ * The app's player look, mirrored from Blomso-OS-Frontend at 5f0c1dd97:
+ * - the colours are the app's `board` colours (tailwind.config.js);
+ * - `.range` is the app's `.rx-range` (src/index.css): an 8 px track filled to the thumb, a 28 px white thumb with a green ring.
+ */
+.demo {
+  --board-ink: #16201a;
+  --board-green: #1f7a4d;
+  --board-line: #c9d1c6;
+  --board-hairline: #e3e7e4;
+  --board-muted: #4b5a50;
+  --board-tile: #f4f6f3;
+  --board-tint: #e3f1e8;
+  --board-tintink: #155d3a;
+  color: var(--board-ink);
+}
+
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--board-green) var(--rx-pct, 0%), var(--board-hairline) var(--rx-pct, 0%));
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 9999px;
+  border: 3px solid var(--board-green);
+  background: #fff;
+}
+.range::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--board-hairline);
+}
+.range::-moz-range-progress {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--board-green);
+}
+.range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 3px solid var(--board-green);
+  background: #fff;
+}
+.range:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.canvas:active {
+  cursor: grabbing;
+}

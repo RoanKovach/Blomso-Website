@@ -1,0 +1,8 @@
+{
+  "name": "Demo field",
+  "state": "Iowa",
+  "acres": 197,
+  "runs": [
+    { "rain": 3, "hours": 1, "file": "run-3in-1h" }
+  ]
+}

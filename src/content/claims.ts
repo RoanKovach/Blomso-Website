@@ -50,6 +50,8 @@ export interface Claim {
   evidenceTier: EvidenceTier;
   /** Only render on public pages when true */
   verified: boolean;
+  /** Suppress public display without changing evidence verification. */
+  hidden?: boolean;
   /** Relationship type — classifies the nature of the association. */
   relationship?: Relationship;
 }
@@ -196,6 +198,7 @@ export const claims: Claim[] = [
   },
   {
     id: "brookside-2025",
+    hidden: true, // Restore only after mutual marketing approval.
     category: "milestone",
     headline: "Brookside Laboratories",
     value: 2025,
@@ -347,6 +350,7 @@ export const claims: Claim[] = [
   },
   {
     id: "partner-brookside-laboratories",
+    hidden: true, // Restore only after mutual marketing approval.
     category: "program",
     headline: "Brookside Laboratories",
     detail: "Brookside Laboratories partnership",
@@ -363,13 +367,13 @@ export const claims: Claim[] = [
 /** All verified claims, optionally filtered by category. */
 export function getVerifiedClaims(category?: ClaimCategory): Claim[] {
   return claims.filter(
-    (c) => c.verified && (category === undefined || c.category === category),
+    (c) => !c.hidden && c.verified && (category === undefined || c.category === category),
   );
 }
 
 /** Single verified claim by ID. */
 export function getVerifiedClaimById(id: string): Claim | undefined {
-  return claims.find((c) => c.id === id && c.verified);
+  return claims.find((c) => c.id === id && !c.hidden && c.verified);
 }
 
 /**
@@ -379,6 +383,7 @@ export function getVerifiedClaimById(id: string): Claim | undefined {
 export function getTractionClaims(category?: ClaimCategory): Claim[] {
   return claims.filter(
     (c) =>
+      !c.hidden &&
       c.verified &&
       (c.evidenceTier === "external" ||
         c.evidenceTier === "self" ||

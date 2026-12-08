@@ -22,11 +22,14 @@ export interface Supporter {
   ariaLabel?: string;
   /** Short relationship label (e.g. "Lab partner", "Program member"). */
   relationshipLabel?: string;
+  /** Temporarily suppress public display pending marketing approval. */
+  hidden?: boolean;
 }
 
-export const supporters: Supporter[] = [
+const allSupporters: Supporter[] = [
   {
     id: "brookside-laboratories",
+    hidden: true, // Restore only after mutual marketing approval.
     name: "Brookside Laboratories",
     href: "https://www.blinc.com/",
     band: "partners",
@@ -85,3 +88,5 @@ export const supporters: Supporter[] = [
     relationshipLabel: "Program participant",
   },
 ];
+
+export const supporters: Supporter[] = allSupporters.filter((s) => !s.hidden);

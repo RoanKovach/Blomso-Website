@@ -193,13 +193,10 @@ export default function HomePage() {
       >
         <h2
           id="storm-heading"
-          className="text-center text-2xl font-bold tracking-tight sm:text-3xl"
+          className="mb-8 text-center text-2xl font-bold tracking-tight sm:text-3xl"
         >
-          Watch a storm cross a real field
+          See where water runs and stands on a field
         </h2>
-        <p className="mx-auto mt-3 mb-8 max-w-2xl text-center text-lg text-muted-foreground">
-          See where water runs and stands on a field before you set seeding rates.
-        </p>
         <StormDemo still="/demo-fields/demo-iowa/still.webp" />
         <div className="mt-8 flex justify-center">
           <Button asChild size="lg" className="h-[52px] w-full text-base sm:w-auto">

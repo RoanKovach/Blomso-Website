@@ -115,7 +115,20 @@ function soilWord(group: string | undefined): string {
   return /[A-D]/.test(letter) ? `Soil ${letter}` : "Soil";
 }
 
-export function StormDemo() {
+// how far below the fold the section starts loading `three` and the field data (r1762)
+const NEAR_VIEW = "600px 0px";
+// the chips a run shows, held invisible until it loads so the line keeps its height
+const CHIPS_HELD = ["Soil B", "Tile off", "3 in per hour", "1 hour"];
+
+/**
+ * The storm player. Nothing loads until the section comes near view: no `three`, no field data. Until the first run draws,
+ * `still` (a picture of the first field's end frame) holds the canvas, and the panels, chips and cards sit at their final size.
+ */
+export function StormDemo({ still }: { still?: string } = {}) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [near, setNear] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const [fieldsLoaded, setFieldsLoaded] = useState(false);
   const [slots, setSlots] = useState(3);
   const [fields, setFields] = useState<{ slug: string; field: FieldJson }[]>([]);
   const [slug, setSlug] = useState<string | null>(null);
@@ -133,8 +146,24 @@ export function StormDemo() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef<StormView | null>(null);
 
+  // ---- near view: the one switch that starts every load ----
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || near) return;
+    if (typeof IntersectionObserver !== "function") {
+      setNear(true);
+      return;
+    }
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setNear(true);
+    }, { rootMargin: NEAR_VIEW });
+    seen.observe(root);
+    return () => seen.disconnect();
+  }, [near]);
+
   // ---- the fields: index.json names the folders, in order ----
   useEffect(() => {
+    if (!near) return;
     let live = true;
     (async () => {
       try {
@@ -143,6 +172,7 @@ export function StormDemo() {
         if (!live) return;
         setSlots(Math.max(index.slots ?? 3, loaded.length));
         setFields(loaded);
+        setFieldsLoaded(true);
         setSlug(loaded[0]?.slug ?? null);
       } catch {
         if (live) setFailed("The demo fields did not load. Try again later.");
@@ -151,7 +181,12 @@ export function StormDemo() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [near]);
+
+  // the still steps aside once, when the first run has drawn on a live view
+  useEffect(() => {
+    if (run && stretch && !drawn) setDrawn(true);
+  }, [run, stretch, drawn]);
 
   const field = useMemo(() => fields.find((f) => f.slug === slug)?.field ?? null, [fields, slug]);
 
@@ -330,7 +365,7 @@ export function StormDemo() {
   const seg = "inline-flex min-h-[52px] min-w-[52px] items-center justify-center border-l px-3 text-base font-semibold first:border-l-0";
 
   return (
-    <div className={styles.demo}>
+    <div ref={rootRef} className={styles.demo}>
       <div className="relative overflow-hidden rounded-2xl border bg-[#1d2a1a]" style={{ borderColor: "var(--board-line)" }}>
         <div className="relative aspect-[4/3] sm:aspect-auto sm:h-[480px] md:h-[600px]">
           {/* a fresh canvas per field: the old view's dispose() drops its WebGL context for good */}
@@ -341,7 +376,11 @@ export function StormDemo() {
             aria-label="The field in 3D. Drag to turn it. Scroll or pinch to zoom."
             role="img"
           />
-          {!run && !failed ? (
+          {!drawn && still && !failed ? (
+            // eslint-disable-next-line @next/next/no-img-element -- static export, images are unoptimized
+            <img src={still} alt="" loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
+          ) : null}
+          {drawn && !run && !failed ? (
             <p className="absolute inset-0 flex items-center justify-center text-base text-white">Loading the field</p>
           ) : null}
           {failed ? <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-base text-white">{failed}</p> : null}
@@ -469,13 +508,11 @@ export function StormDemo() {
       {/* the line, with this run's own settings */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <p className="text-base">A model, not a forecast. Soil and tile are settings.</p>
-        {run ? (
-          <ul className="flex flex-wrap gap-2" aria-label="This storm's settings">
-            {[soilWord(settings?.soilGroup), settings?.tileDrains ? "Tile on" : "Tile off", `${run.json.rainInPerHour} in per hour`, `${run.json.hours} ${run.json.hours === 1 ? "hour" : "hours"}`].map((c) => (
-              <li key={c} className="rounded-full px-3 py-1 text-base" style={{ background: "var(--board-tint)", color: "var(--board-tintink)" }}>{c}</li>
-            ))}
-          </ul>
-        ) : null}
+        <ul className={cn("flex flex-wrap gap-2", run ? "" : "invisible")} aria-label="This storm's settings" aria-hidden={run ? undefined : true}>
+          {(run ? [soilWord(settings?.soilGroup), settings?.tileDrains ? "Tile on" : "Tile off", `${run.json.rainInPerHour} in per hour`, `${run.json.hours} ${run.json.hours === 1 ? "hour" : "hours"}`] : CHIPS_HELD).map((c) => (
+            <li key={c} className="rounded-full px-3 py-1 text-base" style={{ background: "var(--board-tint)", color: "var(--board-tintink)" }}>{c}</li>
+          ))}
+        </ul>
       </div>
 
       {/* the fields */}
@@ -491,6 +528,13 @@ export function StormDemo() {
                 <b>{f.field.name}</b>{f.field.name.includes(f.field.state) ? "" : ` · ${f.field.state}`} · {f.field.acres} ac
               </span>
             </button>
+          ) : !fieldsLoaded ? (
+            // held at a field card's size until the fields load
+            <div key={`held-${i}`} aria-hidden className={cn("overflow-hidden rounded-2xl border bg-white", i === 0 ? "border-[3px]" : "")}
+              style={{ borderColor: i === 0 ? "var(--board-green)" : "var(--board-line)" }}>
+              <div className="h-36 w-full" style={{ background: "var(--board-tile)" }} />
+              <span className="block px-4 py-3 text-base">&nbsp;</span>
+            </div>
           ) : (
             <div key={`soon-${i}`} className="flex min-h-[188px] items-center justify-center rounded-2xl border border-dashed text-base"
               style={{ borderColor: "var(--board-line)", color: "var(--board-muted)" }}>

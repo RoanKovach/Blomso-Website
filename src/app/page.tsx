@@ -198,9 +198,14 @@ export default function HomePage() {
           Watch a storm cross a real field
         </h2>
         <p className="mx-auto mt-3 mb-8 max-w-2xl text-center text-lg text-muted-foreground">
-          Real terrain from public lidar. Turn the field, press Play.
+          See where water runs and stands on a field before you set seeding rates.
         </p>
         <StormDemo still="/demo-fields/demo-iowa/still.webp" />
+        <div className="mt-8 flex justify-center">
+          <Button asChild size="lg" className="h-[52px] w-full text-base sm:w-auto">
+            <Link href="/contact">Try it on your field</Link>
+          </Button>
+        </div>
       </section>
 
       {/* ── The story so far ─────────────────────────────────────── */}

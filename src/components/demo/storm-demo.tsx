@@ -110,15 +110,8 @@ function splitFrames(buffer: ArrayBuffer, frames: number, cells: number): FrameD
 const oneDecimal = (n: number) => n.toFixed(1);
 const wholePct = (n: number) => String(Math.round(n));
 
-function soilWord(group: string | undefined): string {
-  const letter = String(group ?? "").trim().charAt(0).toUpperCase();
-  return /[A-D]/.test(letter) ? `Soil ${letter}` : "Soil";
-}
-
 // how far below the fold the section starts loading `three` and the field data (r1762)
 const NEAR_VIEW = "600px 0px";
-// the chips a run shows, held invisible until it loads so the line keeps its height
-const CHIPS_HELD = ["Soil B", "Tile off", "3 in per hour", "1 hour"];
 
 /**
  * The storm player. Nothing loads until the section comes near view: no `three`, no field data. Until the first run draws,
@@ -359,7 +352,6 @@ export function StormDemo({ still }: { still?: string } = {}) {
   const words = stormClockWords({ t, stormSeconds, atEnd, endKind });
   const rainEndPct = endSeconds > 0 ? (100 * stormSeconds) / endSeconds : 100;
   const timePct = endSeconds > 0 ? (100 * Math.min(endSeconds, t)) / endSeconds : 0;
-  const settings = run?.json.settings;
 
   const panel = "rounded-xl bg-white/95 shadow-md";
   const seg = "inline-flex min-h-[52px] min-w-[52px] items-center justify-center border-l px-3 text-base font-semibold first:border-l-0";
@@ -373,7 +365,7 @@ export function StormDemo({ still }: { still?: string } = {}) {
             key={slug ?? "none"}
             ref={canvasRef}
             className={styles.canvas}
-            aria-label="The field in 3D. Drag to turn it. Scroll or pinch to zoom."
+            aria-label="The field in 3D. Drag to turn it. Ctrl and scroll, or pinch, to zoom."
             role="img"
           />
           {!drawn && still && !failed ? (
@@ -383,6 +375,14 @@ export function StormDemo({ still }: { still?: string } = {}) {
           {drawn && !run && !failed ? (
             <p className="absolute inset-0 flex items-center justify-center text-base text-white">Loading the field</p>
           ) : null}
+          {/* r1764: one honest word, small, in the corner; above the play bar where the bar sits on the canvas */}
+          <p className="pointer-events-none absolute right-4 bottom-3 rounded-md bg-black/45 px-2 py-0.5 text-base text-white md:bottom-[104px] md:right-5">
+            Model
+          </p>
+          {/* r1763: the wheel hint, for a mouse only; a phone pinches */}
+          <p aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-4 hidden text-center text-base text-white/80 lg:block", styles.mouseOnly)}>
+            Ctrl + scroll to zoom
+          </p>
           {failed ? <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-base text-white">{failed}</p> : null}
         </div>
 
@@ -503,16 +503,6 @@ export function StormDemo({ still }: { still?: string } = {}) {
             ))}
           </div>
         </div>
-      </div>
-
-      {/* the line, with this run's own settings */}
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <p className="text-base">A model, not a forecast. Soil and tile are settings.</p>
-        <ul className={cn("flex flex-wrap gap-2", run ? "" : "invisible")} aria-label="This storm's settings" aria-hidden={run ? undefined : true}>
-          {(run ? [soilWord(settings?.soilGroup), settings?.tileDrains ? "Tile on" : "Tile off", `${run.json.rainInPerHour} in per hour`, `${run.json.hours} ${run.json.hours === 1 ? "hour" : "hours"}`] : CHIPS_HELD).map((c) => (
-            <li key={c} className="rounded-full px-3 py-1 text-base" style={{ background: "var(--board-tint)", color: "var(--board-tintink)" }}>{c}</li>
-          ))}
-        </ul>
       </div>
 
       {/* the fields */}

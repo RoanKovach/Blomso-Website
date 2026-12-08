@@ -41,7 +41,7 @@ const RAIN_CHOICES = [1, 3] as const;
 const HOUR_CHOICES = [1, 2] as const;
 
 type Tiles = { rainSoFarIn: number; standingAcres: number; deepestIn: number; leftPct: number; movingPct: number | null };
-type RunFrame = { t: number; tiles: Tiles; end?: string | null };
+type RunFrame = { t: number; flowScale?: number; tiles: Tiles; end?: string | null };
 type RunJson = {
   rainInPerHour: number;
   hours: number;
@@ -57,12 +57,18 @@ type MeshJson = {
   zoneIndex: number[];
   picture?: { repeat: number[]; offset: number[] };
 };
-type Run = { json: RunJson; depth: Uint16Array[] };
+type FrameData = { depthMm: Uint16Array; flowX: Int8Array; flowY: Int8Array };
+type Run = { json: RunJson; frames: FrameData[] };
+type Flow = {
+  frame: { width: number; height: number; cellM: number; depthMm: Uint16Array; flowX: Int8Array; flowY: Int8Array; flowScale: number };
+  rate: number;
+} | null;
 type StormView = {
   stretch(): { auto: number; factor: number; min: number; max: number };
   setStretch(chosen: number | null): void;
   setWater(rgba: Uint8ClampedArray): void;
   setRain(r: { count: number; falling: boolean }): void;
+  setFlow(f: Flow): void;
   fit(): void;
   dispose(): void;
 };
@@ -84,11 +90,18 @@ async function getGzip(url: string): Promise<ArrayBuffer> {
   return new Response(stream).arrayBuffer();
 }
 
-/** each frame is depthMm (uint16), then flowX and flowY (int8), per cell, end to end; the view reads the depth */
-function splitDepth(buffer: ArrayBuffer, frames: number, cells: number): Uint16Array[] {
+/** each frame is depthMm (uint16), then flowX and flowY (int8), per cell, end to end */
+function splitFrames(buffer: ArrayBuffer, frames: number, cells: number): FrameData[] {
   const per = cells * 4;
-  const out: Uint16Array[] = [];
-  for (let i = 0; i < frames && (i + 1) * per <= buffer.byteLength; i += 1) out.push(new Uint16Array(buffer, i * per, cells));
+  const out: FrameData[] = [];
+  for (let i = 0; i < frames && (i + 1) * per <= buffer.byteLength; i += 1) {
+    const at = i * per;
+    out.push({
+      depthMm: new Uint16Array(buffer, at, cells),
+      flowX: new Int8Array(buffer, at + 2 * cells, cells),
+      flowY: new Int8Array(buffer, at + 3 * cells, cells),
+    });
+  }
   return out;
 }
 
@@ -209,7 +222,7 @@ export function StormDemo() {
         const [json, buf] = await Promise.all([getJson<RunJson>(`${ROOT}/${slug}/${runFile}.json`), getGzip(`${ROOT}/${slug}/${runFile}.bin.gz`)]);
         if (!live) return;
         const cells = mesh.json.gridWidth * mesh.json.gridHeight;
-        setRun({ json, depth: splitDepth(buf, json.frames.length, cells) });
+        setRun({ json, frames: splitFrames(buf, json.frames.length, cells) });
       } catch {
         if (live) setFailed("This storm did not load. Try again later.");
       }
@@ -245,12 +258,12 @@ export function StormDemo() {
 
   // ---- the frame at t: the latest frame at or before t for the numbers; the two either side for the water ----
   const at = useMemo(() => {
-    if (!run) return { index: -1, before: null as Uint16Array | null, after: null as Uint16Array | null, mix: 0 };
+    if (!run) return { index: -1, before: null as FrameData | null, after: null as FrameData | null, mix: 0 };
     const frames = run.json.frames;
     let i = -1;
     while (i + 1 < frames.length && frames[i + 1].t <= t) i += 1;
-    const before = i >= 0 ? run.depth[i] ?? null : null;
-    const after = run.depth[i + 1] ?? null;
+    const before = i >= 0 ? run.frames[i] ?? null : null;
+    const after = run.frames[i + 1] ?? null;
     const t0 = i >= 0 ? frames[i].t : 0;
     const t1 = frames[i + 1]?.t ?? t0;
     const mix = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
@@ -261,8 +274,25 @@ export function StormDemo() {
     const view = viewRef.current;
     if (!view || !mesh) return;
     const cells = mesh.json.gridWidth * mesh.json.gridHeight;
-    view.setWater(paintWater({ before: at.before ? { depthMm: at.before } : null, after: at.after ? { depthMm: at.after } : null, mix: at.mix, cells }));
+    view.setWater(paintWater({ before: at.before, after: at.after, mix: at.mix, cells }));
   }, [at, mesh, stretch]);
+
+  // RxCanvas.jsx's `flow`: the frame at or before t, moving at the play speed while it plays and not at the end
+  const flowRate = playing && !atEnd ? speed : 0;
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !mesh || !run) return;
+    const before = at.before;
+    const flowScale = run.json.frames[at.index]?.flowScale;
+    if (!before || !Number.isFinite(flowScale)) {
+      view.setFlow(null);
+      return;
+    }
+    view.setFlow({
+      frame: { width: mesh.json.gridWidth, height: mesh.json.gridHeight, cellM: mesh.json.cellSizeM, depthMm: before.depthMm, flowX: before.flowX, flowY: before.flowY, flowScale: Number(flowScale) },
+      rate: flowRate,
+    });
+  }, [at.before, at.index, run, mesh, flowRate, stretch]);
 
   useEffect(() => {
     viewRef.current?.setRain({ count: rainDropCount(choice?.rain ?? 0), falling: playing && t < stormSeconds });

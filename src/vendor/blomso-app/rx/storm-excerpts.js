@@ -1,6 +1,7 @@
 // Excerpts vendored from Blomso-OS-Frontend at 5f0c1dd97, one block per origin file.
 // Changes: comments removed; only the pieces the demo page uses; the imports they had are replaced by the
-// excerpts below. The code of each piece is otherwise the app's, unchanged.
+// excerpts below. The code of each piece is otherwise the app's, unchanged. The vendored elevation3d modules
+// that imported from src/rx (stormSim, stormWater) import these excerpts instead.
 
 // ---- src/rx/rxWords.js (RX_STORM_WORDS, RX_MAP_VIEW_WORDS and RX_PAINT_WORDS, the entries the player and the view use) ----
 export const RX_STORM_WORDS = Object.freeze({
@@ -30,7 +31,12 @@ export const RX_PAINT_WORDS = Object.freeze({
 
 // ---- src/rx/stormSim.js ----
 const STANDING_DEPTH_M = 0.05;
+const FLOW_CODE_MAX = 127;
 export const isStanding = (depthM) => depthM >= STANDING_DEPTH_M;
+export function decodeFlow(code, scale) {
+    const k = code / FLOW_CODE_MAX;
+    return Math.sign(code) * scale * k * k;
+}
 
 // ---- src/rx/stormNumbers.js ----
 export const stormWindowSeconds = (stormSeconds) => stormSeconds + Math.min(3 * stormSeconds, 3 * 3600);

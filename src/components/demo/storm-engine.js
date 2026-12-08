@@ -3,8 +3,10 @@
  *
  * It mirrors the app's `src/elevation3d/ElevationCanvas.jsx` at 5f0c1dd97: the same mesh (`buildElevationMesh`), ground and skirt
  * (`buildGroundGeometry`), picture, water texture and wet triangles, rain drops, lights, framing and orbit arithmetic, all from the
- * vendored modules. What is the site's own: the plain-`three` wiring, the field edge traced from the mesh's field cells (the app draws it
- * from a boundary file the site does not carry), and a two-finger pinch (the app has none) that feeds the same `applyOrbitZoom`.
+ * vendored modules, and the flow trails as its `FlowTrails` draws them (`elevationFlow`, `elevationTrail`, `elevationTrailObject`).
+ * What is the site's own: the plain-`three` wiring, the field edge traced from the mesh's field cells (the app draws it from a boundary
+ * file the site does not carry), a two-finger pinch (the app has none) that feeds the same `applyOrbitZoom`, and a frame-time guard
+ * that turns the trails off on a device that cannot keep up.
  *
  * The view computes no storm. It draws frames the app's model made.
  */
@@ -24,9 +26,16 @@ import { makeRainDrops } from "@/vendor/blomso-app/elevation3d/elevationRainObje
 import { makeWaterTexture } from "@/vendor/blomso-app/elevation3d/elevationWaterObject";
 import { makeGroundMaterial } from "@/vendor/blomso-app/elevation3d/elevationGroundObject";
 import { resolveElevationExaggerationRange } from "@/vendor/blomso-app/elevation3d/elevationExaggeration";
+import { flowTracerPositions, seedFlowTracers, stepFlowTracers } from "@/vendor/blomso-app/elevation3d/elevationFlow";
+import { TRAIL_COUNT, TRAIL_SLOTS, advanceTrailClock, createTrailRing, pushTrailHeads } from "@/vendor/blomso-app/elevation3d/elevationTrail";
+import { makeTrails, writeTrails } from "@/vendor/blomso-app/elevation3d/elevationTrailObject";
 
 const RAIN_COLOUR = "#dbe9f6"; // ElevationCanvas.jsx
 const EDGE_COLOUR = 0xffffff;
+const FLOW_WALL_SECONDS_MAX = 0.1; // ElevationCanvas.jsx
+// the site's guard: trails off when frames average slower than this over the first 90 frames they draw
+const TRAIL_GUARD_FRAMES = 90;
+const TRAIL_GUARD_SECONDS = 1 / 24;
 const TERRAIN_MEANING = Object.freeze({ "-1": "outside", 0: "field", 1: "ring" });
 
 /** One pinch step as wheel notches, so a pinch and a wheel zoom by the same rule: radius x (start / now). */
@@ -119,6 +128,11 @@ export function createStormView(canvas, field) {
   let rainCount = 0;
   let rainFalling = false;
   let rainClock = 0;
+  let flow = null; // { frame, rate }, RxCanvas.jsx's `flow`
+  let trails = null;
+  let trailsOff = false;
+  let guardFrames = 0;
+  let guardSeconds = 0;
 
   const target = { x: 0, y: 0, z: 0 };
   let spherical = null;
@@ -174,6 +188,54 @@ export function createStormView(canvas, field) {
     span = Math.max(mesh.widthM, mesh.heightM, 1);
     if (waterRgba) paintWet();
     buildRain();
+    dropTrails();
+  }
+
+  function dropTrails() {
+    if (!trails) return;
+    scene.remove(trails.lines);
+    trails.lines.geometry.dispose();
+    trails.lines.material.uniforms?.born?.value?.dispose?.();
+    trails.lines.material.dispose();
+    trails = null;
+  }
+
+  // ElevationCanvas.jsx's FlowTrails: seeded from the first frame on this mesh, then moved by each frame's own flow
+  function stepTrails(delta) {
+    if (trailsOff || !flow) return false;
+    if (!trails) {
+      trails = {
+        tracers: seedFlowTracers({ count: TRAIL_COUNT, frame: flow.frame }),
+        ring: createTrailRing({ count: TRAIL_COUNT, slots: TRAIL_SLOTS }),
+        lines: makeTrails({ count: TRAIL_COUNT, slots: TRAIL_SLOTS }),
+        heads: new Float32Array(3 * TRAIL_COUNT),
+      };
+      scene.add(trails.lines);
+    }
+    const seconds = Math.min(delta, FLOW_WALL_SECONDS_MAX) * flow.rate;
+    if (!(seconds > 0)) return false;
+    const { tracers, ring, lines, heads } = trails;
+    stepFlowTracers(tracers, flow.frame, seconds, { hidden: mesh.hidden });
+    if (!tracers.live) {
+      lines.visible = false;
+      return true;
+    }
+    const liftM = 0.003 * Math.max(mesh.widthM, mesh.heightM, 1);
+    const stretch = Number(mesh.verticalExaggeration) || 1;
+    flowTracerPositions(tracers, { mesh, frame: flow.frame, liftM, stretch }, heads);
+    writeTrails(lines, ring, pushTrailHeads(ring, heads, tracers.restarted, advanceTrailClock(ring, seconds)));
+    lines.visible = true;
+    return true;
+  }
+
+  function guardTrails(delta) {
+    if (trailsOff || guardFrames >= TRAIL_GUARD_FRAMES || !(delta > 0)) return;
+    guardFrames += 1;
+    guardSeconds += delta;
+    if (guardFrames === TRAIL_GUARD_FRAMES && guardSeconds / guardFrames > TRAIL_GUARD_SECONDS) {
+      trailsOff = true;
+      dropTrails();
+    }
   }
 
   function paintWet() {
@@ -348,6 +410,10 @@ export function createStormView(canvas, field) {
       pos.needsUpdate = true;
       dirty = true;
     }
+    if (stepTrails(delta)) {
+      guardTrails(delta);
+      dirty = true;
+    }
     if (!dirty) return;
     dirty = false;
     renderer.render(scene, camera);
@@ -386,6 +452,13 @@ export function createStormView(canvas, field) {
       if (rain) rain.points.visible = rainFalling;
       requestRender();
     },
+    /** RxCanvas.jsx's `flow`: `{ frame: { width, height, cellM, depthMm, flowX, flowY, flowScale }, rate }`, or null to take the trails away */
+    setFlow(next) {
+      // ElevationCanvas.jsx's `flowOnThisMesh`: trails only when the frame's grid is this mesh's
+      flow = next && next.frame && next.frame.width === mesh.gridWidth && next.frame.height === mesh.gridHeight ? next : null;
+      if (!flow) dropTrails();
+      requestRender();
+    },
     fit() {
       moved = false;
       frame();
@@ -402,6 +475,7 @@ export function createStormView(canvas, field) {
       dropObjects();
       rainCount = 0;
       buildRain();
+      dropTrails();
       for (const m of [groundMaterial, skirtMaterial, waterMaterial, edgeMaterial]) m.dispose();
       waterTexture?.dispose();
       picture?.dispose();

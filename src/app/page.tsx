@@ -9,6 +9,7 @@ import { HeroBg } from "@/components/hero-bg";
 import { TechstarsTimelineItem } from "@/components/techstars-timeline-item";
 import { CompanyFoundedTimelineItem } from "@/components/company-founded-timeline-item";
 import { StoryTimelineItem } from "@/components/story-timeline-item";
+import { StormDemo } from "@/components/demo/storm-demo";
 
 /**
  * Narrative shown when a timeline entry without photos is expanded, with the
@@ -182,6 +183,24 @@ export default function HomePage() {
             What happens in the field feeds back into the system, improving what can be understood and tested next.
           </p>
         </div>
+      </section>
+
+      {/* ── The storm: the proof of Simulate (r1762) ──────────────── */}
+      <section
+        id="storm"
+        aria-labelledby="storm-heading"
+        className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16"
+      >
+        <h2
+          id="storm-heading"
+          className="text-center text-2xl font-bold tracking-tight sm:text-3xl"
+        >
+          Watch a storm cross a real field
+        </h2>
+        <p className="mx-auto mt-3 mb-8 max-w-2xl text-center text-lg text-muted-foreground">
+          Real terrain from public lidar. Turn the field, press Play.
+        </p>
+        <StormDemo still="/demo-fields/demo-iowa/still.webp" />
       </section>
 
       {/* ── The story so far ─────────────────────────────────────── */}

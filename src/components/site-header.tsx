@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 
 const navLinks = [
   { href: "/", label: "Home" },
-  { href: "/demo", label: "Demo" },
 ] as const;
 
 const productDropdownItems = [

@@ -69,3 +69,10 @@
 .canvas:active {
   cursor: grabbing;
 }
+
+/* the wheel hint shows only where the main pointer is a mouse or trackpad */
+@media (hover: none), (pointer: coarse) {
+  .mouseOnly {
+    display: none !important;
+  }
+}

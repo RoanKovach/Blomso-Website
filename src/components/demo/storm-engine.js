@@ -365,7 +365,10 @@ export function createStormView(canvas, field) {
       dragging = false;
     }
   };
+  // r1763: set inside a page, the plain wheel scrolls the page and Ctrl + the wheel zooms. A trackpad pinch arrives as a
+  // wheel with ctrlKey set (Chrome, Edge, Firefox), so it still zooms.
   const onWheel = (e) => {
+    if (!e.ctrlKey) return;
     e.preventDefault();
     moved = true;
     spherical = applyOrbitZoom({ spherical, deltaY: e.deltaY, span });

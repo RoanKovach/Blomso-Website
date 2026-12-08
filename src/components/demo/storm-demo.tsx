@@ -373,7 +373,7 @@ export function StormDemo({ still }: { still?: string } = {}) {
             key={slug ?? "none"}
             ref={canvasRef}
             className={styles.canvas}
-            aria-label="The field in 3D. Drag to turn it. Scroll or pinch to zoom."
+            aria-label="The field in 3D. Drag to turn it. Ctrl and scroll, or pinch, to zoom."
             role="img"
           />
           {!drawn && still && !failed ? (
@@ -383,6 +383,10 @@ export function StormDemo({ still }: { still?: string } = {}) {
           {drawn && !run && !failed ? (
             <p className="absolute inset-0 flex items-center justify-center text-base text-white">Loading the field</p>
           ) : null}
+          {/* r1763: the wheel hint, for a mouse only; a phone pinches */}
+          <p aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-4 hidden text-center text-base text-white/80 lg:block", styles.mouseOnly)}>
+            Ctrl + scroll to zoom
+          </p>
           {failed ? <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-base text-white">{failed}</p> : null}
         </div>
 

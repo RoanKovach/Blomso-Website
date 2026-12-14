@@ -22,6 +22,14 @@ export interface Supporter {
   ariaLabel?: string;
   /** Short relationship label (e.g. "Lab partner", "Program member"). */
   relationshipLabel?: string;
+  /**
+   * Id of another supporter to render beside this one as a single unit, under
+   * one shared caption. Set together with `caption`; the referenced supporter is
+   * not shown again on its own.
+   */
+  pairWithId?: string;
+  /** Visible caption shown under this unit (used with `pairWithId`). */
+  caption?: string;
   /** Temporarily suppress public display pending marketing approval. */
   hidden?: boolean;
 }
@@ -37,14 +45,19 @@ const allSupporters: Supporter[] = [
     relationshipLabel: "Lab partner",
   },
   {
+    // The seal is paired with the Techstars logo under one caption (r1908).
+    // Its own label stays "The Ohio State University"; the caption carries the
+    // full "Techstars Columbus, powered by ..." relationship, so it is read once.
     id: "ohio-state-university",
-    name: "Techstars Columbus, powered by The Ohio State University",
+    name: "The Ohio State University",
     href: "https://www.osu.edu/",
     band: "programs",
     logo: "/partners/ohio-state-university-seal.png",
     invertOnLight: false,
-    ariaLabel: "Techstars Columbus, powered by The Ohio State University",
+    ariaLabel: "The Ohio State University",
     relationshipLabel: "Program member",
+    pairWithId: "techstars",
+    caption: "Techstars Columbus, powered by The Ohio State University",
   },
   {
     id: "nvidia-inception",

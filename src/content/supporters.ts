@@ -38,13 +38,13 @@ const allSupporters: Supporter[] = [
   },
   {
     id: "ohio-state-university",
-    name: "Ohio State University",
+    name: "Techstars Columbus, powered by The Ohio State University",
     href: "https://www.osu.edu/",
-    band: "partners",
+    band: "programs",
     logo: "/partners/ohio-state-university-seal.png",
     invertOnLight: false,
-    ariaLabel: "University partner, founded by Ohio State alumni",
-    relationshipLabel: "University partner",
+    ariaLabel: "Techstars Columbus, powered by The Ohio State University",
+    relationshipLabel: "Program member",
   },
   {
     id: "nvidia-inception",

@@ -9,7 +9,9 @@ const BAND_LABELS: Record<SupporterBand, string> = {
   ecosystem: "Ecosystem",
 };
 
-const BAND_ORDER: SupporterBand[] = ["partners", "programs", "ecosystem"];
+// Partners band is intentionally not shown on the page (r1902). Its label and
+// type key are kept so the Supporter data model and BAND_LABELS stay complete.
+const BAND_ORDER: SupporterBand[] = ["programs", "ecosystem"];
 
 /**
  * Copies of the group sequence in the track. The ribbon spans the full
@@ -195,7 +197,7 @@ export function SupportStrip() {
 
   return (
     <section
-      aria-label="Partners and programs"
+      aria-label="Programs and ecosystem"
       className="border-y border-border/60 bg-muted/40 py-12"
     >
       {/* Full width: outside the content container, so the ribbon runs edge
@@ -214,8 +216,7 @@ export function SupportStrip() {
       <div className={cn(styles.staticFallback, "mx-auto max-w-[100rem] px-4 sm:px-6")}>
         {/* Fluid columns: fixed minimums here overflowed the viewport at
             about 1440 and forced the page to scroll sideways. */}
-        <div className="grid justify-items-center gap-8 sm:grid-cols-3">
-          <StaticColumn band="partners" items={byBand.partners} />
+        <div className="grid justify-items-center gap-8 sm:grid-cols-2">
           <StaticColumn band="programs" items={byBand.programs} />
           <StaticColumn band="ecosystem" items={byBand.ecosystem} />
         </div>

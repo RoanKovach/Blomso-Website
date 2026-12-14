@@ -62,7 +62,9 @@
 
 .groupLogos {
   display: flex;
-  align-items: center;
+  /* Top-align so the logos share one even row and a paired unit's caption
+     hangs below the pair only, instead of pushing its logos off the line. */
+  align-items: flex-start;
   gap: 2.25rem;
 }
 

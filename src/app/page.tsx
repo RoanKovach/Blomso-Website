@@ -218,6 +218,9 @@ export default function HomePage() {
           >
             The story so far
           </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-base text-muted-foreground">
+            Kalib Riddle, CEO &middot; Roan Kovach, CTO
+          </p>
           <Separator className="mt-8" />
           <div className="relative mt-8">
             {/* Line: through circle centers, starts at first circle top, ends at last circle bottom */}
@@ -295,6 +298,8 @@ export default function HomePage() {
                   "Management zones from satellite imagery",
                   "Merge, split, cut out, and edit boundaries",
                   "Export shapefiles into the agronomy tools you already use",
+                  "Terrain and storm",
+                  "Test strips and batch",
                 ],
               },
               {

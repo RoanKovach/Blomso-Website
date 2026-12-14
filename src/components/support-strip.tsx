@@ -231,7 +231,9 @@ function StaticColumn({
   return (
     <div className="flex min-w-0 w-full flex-col items-center justify-center gap-4 text-center">
       <p className={HEADING_CLASS}>{BAND_LABELS[band]}</p>
-      <div className="flex flex-wrap items-center justify-center gap-6">
+      {/* Top-align so a paired unit's caption hangs under the pair only and
+          every logo sits on one even row. */}
+      <div className="flex flex-wrap items-start justify-center gap-6">
         {unitsFor(items).map((unit) =>
           unit.kind === "single" ? (
             <StaticLogo key={unit.supporter.id} supporter={unit.supporter} />
@@ -302,9 +304,9 @@ export function SupportStrip() {
       </div>
 
       <div className={cn(styles.staticFallback, "mx-auto max-w-[100rem] px-4 sm:px-6")}>
-        {/* Fluid columns: fixed minimums here overflowed the viewport at
-            about 1440 and forced the page to scroll sideways. */}
-        <div className="grid justify-items-center gap-8 sm:grid-cols-2">
+        {/* One band per row, each full width, so a band's logos sit on one even
+            row instead of wrapping in a half-width column. */}
+        <div className="flex flex-col items-center gap-10">
           <StaticColumn band="programs" items={byBand.programs} />
           <StaticColumn band="ecosystem" items={byBand.ecosystem} />
         </div>
